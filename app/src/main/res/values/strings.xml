@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">NotesApp</string>
+    <string name="title_activity_nav_graph">NavGraph</string>
+    <string name="title_activity_login_screen">LoginScreen</string>
+    <string name="title_activity_register_screen">RegisterScreen</string>
+    <string name="title_activity_add_screen">AddScreen</string>
+    <string name="title_activity_home_screen">HomeScreen</string>
+    <string name="title_activity_detai_screens">DetaiScreens</string>
+</resources>
