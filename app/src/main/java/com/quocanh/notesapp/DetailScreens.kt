@@ -1,89 +1,136 @@
 package com.quocanh.notesapp
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.google.firebase.firestore.FirebaseFirestore
-import com.quocanh.notesapp.ui.theme.NotesAppTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun detailScreen(nav: NavController, noteId: String, title: String, description: String){
+fun DetailScreen(
+    nav: NavController,
+    noteId: String
+) {
     val db = FirebaseFirestore.getInstance()
-    var title by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    
+
+    var titleState by remember { mutableStateOf("") }
+    var descriptionState by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(true) }
+
+    // Load data
     LaunchedEffect(noteId) {
-        db.collection("Notes").document(noteId).get()
+        db.collection("Notes").document(noteId)
+            .get()
             .addOnSuccessListener {
-                title= it.getString("title")?:""
-                description = it.getString("description")?:""
-
+                titleState = it.getString("title") ?: ""
+                descriptionState = it.getString("description") ?: ""
+                isLoading = false
+            }
+            .addOnFailureListener {
+                isLoading = false
             }
     }
-    Column (
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
 
-    ){
-        TextField(
-            value = title,
-            onValueChange = {title = it},
-            label = {Text("Title:")}
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        TextField(
-            value =  description,
-            onValueChange = {description = it},
-            label = {Text("Description:")}
-        )
-        Button(
-            onClick ={
-                val updateMap = hashMapOf(
-                    "title" to title,
-                    "description" to description
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Note Detail") },
+                navigationIcon = {
+                    IconButton(onClick = {
+                        nav.popBackStack() //quay về Home
+                    }) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = "Back"
+                        )
+                    }
+                }
+            )
+        }
+    ) { padding ->
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+
+            if (isLoading) {
+                Spacer(modifier = Modifier.height(50.dp))
+                CircularProgressIndicator()
+                Spacer(modifier = Modifier.height(12.dp))
+                Text("Loading...")
+            } else {
+
+                // Title
+                OutlinedTextField(
+                    value = titleState,
+                    onValueChange = { titleState = it },
+                    label = { Text("Title") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
                 )
-                db.collection("Notes").document(noteId)
-                    .update(updateMap as Map<String, Any>)
-                    .addOnSuccessListener {
-                        nav.popBackStack()
-                    }
-            }
-        )
-        { Text("Update")}
-        Button(
-            onClick = {
-                db.collection("Notes").document(noteId)
-                    .delete()
-                    .addOnSuccessListener {
-                        nav.popBackStack()
-                    }
-            }
-        )
-        { Text("Delete") }
-    }
 
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Description
+                OutlinedTextField(
+                    value = descriptionState,
+                    onValueChange = { descriptionState = it },
+                    label = { Text("Description") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(150.dp)
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Update button
+                Button(
+                    onClick = {
+                        val updateMap = mapOf(
+                            "title" to titleState.trim(),
+                            "description" to descriptionState.trim()
+                        )
+
+                        db.collection("Notes").document(noteId)
+                            .update(updateMap)
+                            .addOnSuccessListener {
+                                nav.popBackStack()
+                            }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Update")
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Delete button
+                Button(
+                    onClick = {
+                        db.collection("Notes").document(noteId)
+                            .delete()
+                            .addOnSuccessListener {
+                                nav.popBackStack()
+                            }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Delete")
+                }
+            }
+        }
+    }
 }

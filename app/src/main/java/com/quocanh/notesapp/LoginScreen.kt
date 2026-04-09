@@ -1,69 +1,145 @@
 package com.quocanh.notesapp
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.google.firebase.Firebase
 import com.google.firebase.firestore.FirebaseFirestore
-import com.quocanh.notesapp.ui.theme.NotesAppTheme
 
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun loginScreen(nav: NavController){
+fun LoginScreen(nav: NavController) {
+
     val db = FirebaseFirestore.getInstance()
+
     var user by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
 
-    Column (
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Login") }
+            )
+        }
+    ) { padding ->
 
-    ){
-        TextField(
-            value = user,
-            onValueChange = {user=it},
-            label = {Text("Nhập user: ")}
-        )
-        TextField(
-            value = pass,
-            onValueChange = {pass = it},
-            label = {Text("Nhập password:")}
-        )
-        Button(
-            onClick = {
-                db.collection("Users").document(user).get()
-                    .addOnSuccessListener {
-                        if(it.exists()&&it.getString("password")==pass){
-                            nav.navigate("home/$user")
-                        }
-                    }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+
+            Text(
+                text = "Welcome Back",
+                style = MaterialTheme.typography.headlineMedium
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Username
+            OutlinedTextField(
+                value = user,
+                onValueChange = { user = it },
+                label = { Text("Username") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Password
+            OutlinedTextField(
+                value = pass,
+                onValueChange = { pass = it },
+                label = { Text("Password") },
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Error message
+            if (errorMessage.isNotEmpty()) {
+                Text(
+                    errorMessage,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Spacer(modifier = Modifier.height(8.dp))
             }
-        )
-        {Text("Login")}
 
-        Button(
-            onClick = {nav.navigate("register")}
-        )
-        {Text("Register") }
+            if (isLoading) {
+                CircularProgressIndicator()
+            } else {
 
+                // Login button
+                Button(
+                    onClick = {
+                        val cleanUser = user.trim().lowercase()
+                        val cleanPass = pass.trim()
+
+                        if (cleanUser.isEmpty() || cleanPass.isEmpty()) {
+                            errorMessage = "Vui lòng nhập đầy đủ"
+                            return@Button
+                        }
+
+                        isLoading = true
+                        errorMessage = ""
+
+                        db.collection("Users").document(cleanUser).get()
+                            .addOnSuccessListener {
+                                if (!it.exists()) {
+                                    errorMessage = "User không tồn tại"
+                                } else {
+                                    val dbPass = it.getString("password") ?: ""
+
+                                    if (dbPass == cleanPass) {
+                                        // Nếu là admin quocanh trong DB thì vào UsersCount
+                                        if (cleanUser == "quocanh") {
+                                            nav.navigate("usersCount") {
+                                                popUpTo("login") { inclusive = true }
+                                            }
+                                        } else {
+                                            // User bình thường
+                                            nav.navigate("home/$cleanUser") {
+                                                popUpTo("login") { inclusive = true }
+                                            }
+                                        }
+                                    } else {
+                                        errorMessage = "Sai mật khẩu"
+                                    }
+                                }
+                                isLoading = false
+                            }
+                            .addOnFailureListener {
+                                errorMessage = "Lỗi kết nối"
+                                isLoading = false
+                            }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Login")
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Register button
+                OutlinedButton(
+                    onClick = { nav.navigate("register") },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Create Account")
+                }
+            }
+        }
     }
 }

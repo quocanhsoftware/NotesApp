@@ -36,8 +36,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 
+import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.IconButton
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun homeScreen(nav: NavController, userId: String) {
+fun HomeScreen(nav: NavController, userId: String) {
     val db = FirebaseFirestore.getInstance()
     val list = remember { mutableStateListOf<Note>() }
 
@@ -45,7 +52,7 @@ fun homeScreen(nav: NavController, userId: String) {
         db.collection("Notes")
             .whereEqualTo("userId", userId)
             .get()
-            .addOnSuccessListener { it ->
+            .addOnSuccessListener {
                 list.clear()
                 for (doc in it) {
                     val note = doc.toObject(Note::class.java)
@@ -56,6 +63,23 @@ fun homeScreen(nav: NavController, userId: String) {
     }
 
     Scaffold(
+        //Top bar
+        topBar = {
+            TopAppBar(
+                title = { Text("Home") },
+                actions = {
+                    IconButton(onClick = {
+                        nav.navigate("login") {
+                            popUpTo("home/$userId") { inclusive = true }
+                        }
+                    }) {
+                        Icon(Icons.Default.ExitToApp, contentDescription = "Logout")
+                    }
+                }
+            )
+        },
+
+        // FAB
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
@@ -65,32 +89,28 @@ fun homeScreen(nav: NavController, userId: String) {
                 Icon(Icons.Default.Add, contentDescription = "Add")
             }
         }
+
     ) { paddingValues ->
 
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 30.dp)
                 .padding(paddingValues)
-        )
-         {
-            LazyColumn {
-                items(list) { note ->
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(6.dp)
-                            .clickable {
-                                nav.navigate("edit/${note.id}/${Uri.encode(note.title)}/${Uri.encode(note.description)}")
-                            }
-                    ) {
-                        Column(modifier = Modifier.padding(6.dp)) {
-                            Text(note.title)
+        ) {
+            items(list) { note ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(8.dp)
+                        .clickable {
+                            nav.navigate("edit/${note.id}")
                         }
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(text = note.title)
                     }
                 }
             }
-
         }
     }
 }

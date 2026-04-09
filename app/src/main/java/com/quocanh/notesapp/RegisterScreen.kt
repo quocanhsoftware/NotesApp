@@ -1,66 +1,116 @@
 package com.quocanh.notesapp
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.google.firebase.firestore.FirebaseFirestore
-import com.quocanh.notesapp.ui.theme.NotesAppTheme
-
 
 @Composable
-fun registerScreen(nav: NavController){
+fun RegisterScreen(nav: NavController) {
+
     val db = FirebaseFirestore.getInstance()
+
     var user by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
-    )
-    {
+    ) {
+
+        Text("Register", style = MaterialTheme.typography.headlineMedium)
+
+        Spacer(modifier = Modifier.height(20.dp))
+
         TextField(
             value = user,
-            onValueChange = {user=it},
-            label = {Text("User: ")}
+            onValueChange = { user = it },
+            label = { Text("Username") },
+            modifier = Modifier.fillMaxWidth()
         )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
         TextField(
             value = pass,
-            onValueChange = {pass=it},
-            label = {Text("Password: ")}
+            onValueChange = { pass = it },
+            label = { Text("Password") },
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth()
         )
 
-        Button(
-            onClick = {
-                val map = hashMapOf(
-                    "password" to pass
+        Spacer(modifier = Modifier.height(16.dp))
 
-                )
-                db.collection("Users").document(user).set(map)
-                    .addOnSuccessListener {
-                        nav.popBackStack()
+        if (error.isNotEmpty()) {
+            Text(error, color = MaterialTheme.colorScheme.error)
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        if (isLoading) {
+            CircularProgressIndicator()
+        } else {
+
+            Button(
+                onClick = {
+
+                    val cleanUser = user.trim().lowercase()
+                    val cleanPass = pass.trim()
+
+                    if (cleanUser.isEmpty() || cleanPass.isEmpty()) {
+                        error = "Không được để trống"
+                        return@Button
                     }
-            }
-        )
-        {Text("Register") }
-    }
 
+                    if (cleanPass.length < 6) {
+                        error = "Password >= 6 ký tự"
+                        return@Button
+                    }
+
+                    isLoading = true
+                    error = ""
+
+                    db.collection("Users").document(cleanUser).get()
+                        .addOnSuccessListener {
+
+                            if (it.exists()) {
+                                error = "User đã tồn tại"
+                                isLoading = false
+                            } else {
+
+                                val map = mapOf(
+                                    "password" to cleanPass
+                                )
+
+                                db.collection("Users").document(cleanUser)
+                                    .set(map)
+                                    .addOnSuccessListener {
+                                        nav.popBackStack()
+                                    }
+                                    .addOnFailureListener {
+                                        error = "Lỗi đăng ký"
+                                        isLoading = false
+                                    }
+                            }
+                        }
+                        .addOnFailureListener {
+                            error = "Lỗi kết nối"
+                            isLoading = false
+                        }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Register")
+            }
+        }
+    }
 }

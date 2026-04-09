@@ -14,6 +14,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.NotesApp">
         <activity
+            android:name=".UsersCountScreen"
+            android:exported="false"
+            android:label="@string/title_activity_users_count_screen"
+            android:theme="@style/Theme.NotesApp" />
+        <activity
             android:name=".DetaiScreens"
             android:exported="false"
             android:label="@string/title_activity_detai_screens"

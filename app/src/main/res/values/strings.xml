@@ -6,4 +6,5 @@
     <string name="title_activity_add_screen">AddScreen</string>
     <string name="title_activity_home_screen">HomeScreen</string>
     <string name="title_activity_detai_screens">DetaiScreens</string>
+    <string name="title_activity_users_count_screen">UsersCountScreen</string>
 </resources>
